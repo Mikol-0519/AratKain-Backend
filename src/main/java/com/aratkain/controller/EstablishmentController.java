@@ -35,11 +35,13 @@ public class EstablishmentController {
         return ResponseEntity.ok(service.findNearby(request));
     }
 
-    // GET /api/establishments/search?q=coffee — search by name
+    // GET /api/establishments/search?q=coffee — real places via OpenStreetMap
     @GetMapping("/search")
     public ResponseEntity<List<EstablishmentResponse>> search(
-            @RequestParam String q) {
-        return ResponseEntity.ok(service.search(q));
+            @RequestParam String q,
+            @RequestParam(required = false) Double lat,
+            @RequestParam(required = false) Double lng) {
+        return ResponseEntity.ok(service.search(q, lat, lng));
     }
 
     // GET /api/establishments/type/cafe — filter by type

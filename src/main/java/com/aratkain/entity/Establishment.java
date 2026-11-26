@@ -51,6 +51,14 @@ public class Establishment {
     @Column(name = "photo_url", columnDefinition = "TEXT")
     private String photoUrl;
 
+    /**
+     * Identity of a place imported from OpenStreetMap, e.g. "node/12345".
+     * Null for rows that were added by hand. Needed so a second search does
+     * not insert the same real-world place again.
+     */
+    @Column(name = "osm_id", length = 100, unique = true)
+    private String osmId;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

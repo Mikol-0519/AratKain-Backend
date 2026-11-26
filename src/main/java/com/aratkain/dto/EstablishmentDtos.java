@@ -7,13 +7,26 @@ import java.util.List;
 
 public class EstablishmentDtos {
 
+    /** Default search radius in kilometres when the client does not send one. */
+    public static final double DEFAULT_RADIUS_KM = 10.0;
+
+    /** Default maximum number of results when the client does not send one. */
+    public static final int DEFAULT_LIMIT = 50;
+
     // ── Establishment response (for map pins + list) ──────────
     @Data @Builder @NoArgsConstructor @AllArgsConstructor
     public static class EstablishmentResponse {
         private Long    establishmentId;
         private String  name;
         private String  description;
+
+        /**
+         * The venue type. Free text in the database, so it can be null or a
+         * value the UI does not know - clients must handle that rather than
+         * assuming "cafe".
+         */
         private String  estabType;
+
         private String  phone;
         private String  address;
         private String  city;
@@ -21,7 +34,14 @@ public class EstablishmentDtos {
         private Double  longitude;
         private Double  averageRating;
         private Integer reviewCount;
+
+        /**
+         * Open / closed / unknown. A nullable boolean on purpose: nothing in
+         * the system computes opening hours, so "unknown" is a real state and
+         * must not be collapsed into "open".
+         */
         private Boolean isOpen;
+
         private Double  distanceKm;    // only set for nearby searches
 
         // ── NEW: cover photo URL ──────────────────────────────
@@ -44,13 +64,13 @@ public class EstablishmentDtos {
         @DecimalMax(value = "180.0",  message = "Invalid longitude")
         private Double longitude;
 
-        // Default 10 km radius
-        private Double  radiusKm = 10.0;
+        // Default search radius in km.
+        private Double  radiusKm = DEFAULT_RADIUS_KM;
 
         // Optional filter: cafe | restaurant | bar
         private String  type;
 
         // Max results
-        private Integer limit    = 50;
+        private Integer limit    = DEFAULT_LIMIT;
     }
 }

@@ -7,25 +7,34 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EstablishmentRepository extends JpaRepository<Establishment, Long> {
 
-    // ── Find all nearby using Haversine formula ───────────────
+    /**
+     * Find all nearby using the Haversine formula.
+     *
+     * The cosine is clamped to [-1, 1] before {@code acos}. Floating point
+     * error can push the value a hair outside that range for points almost
+     * exactly opposite each other on the globe, and {@code acos} of that
+     * returns NaN — which made the {@code <= :radiusKm} comparison false and
+     * silently dropped those rows from the result.
+     */
     @Query(value = """
         SELECT e.*,
-               (6371 * acos(
+               (6371 * acos(LEAST(1.0, GREATEST(-1.0,
                    cos(radians(:lat)) * cos(radians(l.latitude)) *
                    cos(radians(l.longitude) - radians(:lng)) +
                    sin(radians(:lat)) * sin(radians(l.latitude))
-               )) AS distance_km
+               )))) AS distance_km
         FROM establishments e
         JOIN location l ON e.establishment_id = l.establishment_id
-        WHERE (6371 * acos(
+        WHERE (6371 * acos(LEAST(1.0, GREATEST(-1.0,
                    cos(radians(:lat)) * cos(radians(l.latitude)) *
                    cos(radians(l.longitude) - radians(:lng)) +
                    sin(radians(:lat)) * sin(radians(l.latitude))
-               )) <= :radiusKm
+               )))) <= :radiusKm
         ORDER BY distance_km ASC
         LIMIT :limitVal
         """, nativeQuery = true)
@@ -39,19 +48,19 @@ public interface EstablishmentRepository extends JpaRepository<Establishment, Lo
     // ── Find nearby filtered by type ──────────────────────────
     @Query(value = """
         SELECT e.*,
-               (6371 * acos(
+               (6371 * acos(LEAST(1.0, GREATEST(-1.0,
                    cos(radians(:lat)) * cos(radians(l.latitude)) *
                    cos(radians(l.longitude) - radians(:lng)) +
                    sin(radians(:lat)) * sin(radians(l.latitude))
-               )) AS distance_km
+               )))) AS distance_km
         FROM establishments e
         JOIN location l ON e.establishment_id = l.establishment_id
         WHERE LOWER(e.estab_type) = LOWER(:type)
-          AND (6371 * acos(
+          AND (6371 * acos(LEAST(1.0, GREATEST(-1.0,
                    cos(radians(:lat)) * cos(radians(l.latitude)) *
                    cos(radians(l.longitude) - radians(:lng)) +
                    sin(radians(:lat)) * sin(radians(l.latitude))
-               )) <= :radiusKm
+               )))) <= :radiusKm
         ORDER BY distance_km ASC
         LIMIT :limitVal
         """, nativeQuery = true)
@@ -66,10 +75,9 @@ public interface EstablishmentRepository extends JpaRepository<Establishment, Lo
     // ── Search by name ────────────────────────────────────────
     List<Establishment> findByNameContainingIgnoreCase(String name);
 
+    /** Used to avoid importing the same OpenStreetMap place twice. */
+    Optional<Establishment> findByOsmId(String osmId);
+
     // ── Filter by type ────────────────────────────────────────
     List<Establishment> findByEstabTypeIgnoreCase(String type);
-
-    // ── Get all ───────────────────────────────────────────────
-    @Query("SELECT e FROM Establishment e ORDER BY e.averageRating DESC")
-    List<Establishment> findAllOrderByRating();
 }
